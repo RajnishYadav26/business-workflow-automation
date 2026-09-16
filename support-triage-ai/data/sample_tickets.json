@@ -1,0 +1,22 @@
+[
+  {"ticket_id": "T001", "text": "I was charged twice for my subscription this month, please refund the extra charge immediately.", "true_intent": "billing"},
+  {"ticket_id": "T002", "text": "The app crashes every time I try to upload a photo. This started after the last update.", "true_intent": "technical_bug"},
+  {"ticket_id": "T003", "text": "It would be nice if you added dark mode to the mobile app.", "true_intent": "feature_request"},
+  {"ticket_id": "T004", "text": "I've been locked out of my account after too many failed login attempts, need urgent access restored.", "true_intent": "account_access"},
+  {"ticket_id": "T005", "text": "What are your business hours for customer support?", "true_intent": "general_inquiry"},
+  {"ticket_id": "T006", "text": "My invoice for last month shows the wrong amount, can someone look into this?", "true_intent": "billing"},
+  {"ticket_id": "T007", "text": "Getting a 500 error every time I try to export my data. Please help, this is blocking my work.", "true_intent": "technical_bug"},
+  {"ticket_id": "T008", "text": "Would love to see support for exporting to CSV in a future release, no rush on this.", "true_intent": "feature_request"},
+  {"ticket_id": "T009", "text": "I can't reset my password, the reset email never arrives.", "true_intent": "account_access"},
+  {"ticket_id": "T010", "text": "Just wanted to say I love the new dashboard design, great work team.", "true_intent": "general_inquiry"},
+  {"ticket_id": "T011", "text": "Urgent: our whole team is being double-billed and this needs to be fixed ASAP, it's affecting our budget.", "true_intent": "billing"},
+  {"ticket_id": "T012", "text": "The dashboard is completely down for our whole team, nothing loads, this is critical.", "true_intent": "technical_bug"},
+  {"ticket_id": "T013", "text": "Can you add an API endpoint for bulk user creation? Would be very useful for our workflow.", "true_intent": "feature_request"},
+  {"ticket_id": "T014", "text": "2FA is not sending codes to my phone, I'm completely locked out and need this fixed immediately.", "true_intent": "account_access"},
+  {"ticket_id": "T015", "text": "Do you offer a student discount on the annual plan?", "true_intent": "general_inquiry"},
+  {"ticket_id": "T016", "text": "Refund request — I cancelled my plan last week but was still charged this billing cycle.", "true_intent": "billing"},
+  {"ticket_id": "T017", "text": "Every time I click 'save' the page freezes and I lose my work. Very frustrating bug.", "true_intent": "technical_bug"},
+  {"ticket_id": "T018", "text": "Feature idea: allow custom notification schedules per project, whenever you get to it.", "true_intent": "feature_request"},
+  {"ticket_id": "T019", "text": "My account got suspended and I don't know why, need to regain access soon.", "true_intent": "account_access"},
+  {"ticket_id": "T020", "text": "Just checking — is there a mobile app available yet, or only the web version?", "true_intent": "general_inquiry"}
+]
