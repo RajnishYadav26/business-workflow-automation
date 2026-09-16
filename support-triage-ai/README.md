@@ -60,11 +60,4 @@ python -m src.pipeline
 
 ```bash
 python -m eval.evaluate
-```
 
-## Next steps (Phase 8 from the roadmap)
-
-Build a small dashboard (React/Tailwind or Streamlit) reading from
-`logs/pipeline_log.jsonl` to show: live ticket feed, accuracy trend,
-cost per ticket, and the business-impact line
-("Auto-routes X tickets/day -> saves Y minutes -> $Z/month").
