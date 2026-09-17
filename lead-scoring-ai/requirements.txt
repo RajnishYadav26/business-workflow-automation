@@ -1,0 +1,3 @@
+# Core pipeline runs on the standard library alone (mock extraction mode).
+# Only needed if you want live LLM extraction instead of the offline mock:
+anthropic>=0.40.0

@@ -1,0 +1,20 @@
+[
+  {"lead_id": "L001", "company_name": "Acme SaaS Co", "industry": "saas", "company_size": 800, "days_since_last_contact": 5, "notes_text": "CEO loved the demo, wants pricing for the enterprise tier, approved budget confirmed.", "converted": true},
+  {"lead_id": "L002", "company_name": "Small Shop", "industry": "ecommerce", "company_size": 15, "days_since_last_contact": 45, "notes_text": "Filled out the contact form, no further contact since.", "converted": false},
+  {"lead_id": "L003", "company_name": "Finco", "industry": "finance", "company_size": 300, "days_since_last_contact": 10, "notes_text": "VP of Ops very interested, exploring pricing, wants rollout this quarter.", "converted": true},
+  {"lead_id": "L004", "company_name": "EduPlatform", "industry": "education", "company_size": 50, "days_since_last_contact": 20, "notes_text": "Interested, asked a few questions about integrations.", "converted": false},
+  {"lead_id": "L005", "company_name": "HealthCare Inc", "industry": "healthcare", "company_size": 600, "days_since_last_contact": 3, "notes_text": "Director of IT wants a demo, budget confirmed, needs it soon.", "converted": true},
+  {"lead_id": "L006", "company_name": "Tiny Startup", "industry": "saas", "company_size": 8, "days_since_last_contact": 60, "notes_text": "Founder interested but no budget mentioned, hasn't responded in a while.", "converted": false},
+  {"lead_id": "L007", "company_name": "BigBank", "industry": "finance", "company_size": 5000, "days_since_last_contact": 2, "notes_text": "CFO asked for pricing, approved budget allocated, urgent, needs it by next month.", "converted": true},
+  {"lead_id": "L008", "company_name": "RandomOrg", "industry": "other", "company_size": 30, "days_since_last_contact": 90, "notes_text": "Filled a form, no response since.", "converted": false},
+  {"lead_id": "L009", "company_name": "GrowthCo", "industry": "saas", "company_size": 120, "days_since_last_contact": 8, "notes_text": "Head of Sales loved the demo, exploring pricing range.", "converted": true},
+  {"lead_id": "L010", "company_name": "LocalShop", "industry": "ecommerce", "company_size": 10, "days_since_last_contact": 15, "notes_text": "Owner asked a few questions, seems open to a follow up.", "converted": false},
+  {"lead_id": "L011", "company_name": "MegaCorp", "industry": "saas", "company_size": 2000, "days_since_last_contact": 1, "notes_text": "CEO ready to buy, budget confirmed, urgent, this quarter.", "converted": true},
+  {"lead_id": "L012", "company_name": "MegaFinance Partners", "industry": "finance", "company_size": 250, "days_since_last_contact": 35, "notes_text": "The team went quiet during procurement — last we heard they were building an internal business case with their CFO.", "converted": true},
+  {"lead_id": "L013", "company_name": "ColdCorp", "industry": "other", "company_size": 5, "days_since_last_contact": 100, "notes_text": "No response after initial outreach.", "converted": false},
+  {"lead_id": "L014", "company_name": "EdTechPro", "industry": "education", "company_size": 90, "days_since_last_contact": 12, "notes_text": "Very interested, wants a demo of the premium plan, mentioned budget range for next semester.", "converted": true},
+  {"lead_id": "L015", "company_name": "RetailPlus", "industry": "ecommerce", "company_size": 200, "days_since_last_contact": 6, "notes_text": "Director of eCommerce very interested, ready to buy, approved budget allocated.", "converted": true},
+  {"lead_id": "L016", "company_name": "SmallFinance", "industry": "finance", "company_size": 25, "days_since_last_contact": 50, "notes_text": "Interested but budget unclear, no urgency mentioned.", "converted": false},
+  {"lead_id": "L017", "company_name": "SaaSGiant", "industry": "saas", "company_size": 1500, "days_since_last_contact": 4, "notes_text": "CTO asked for pricing, loved the demo, needs it soon for the Q3 rollout.", "converted": true},
+  {"lead_id": "L018", "company_name": "QuietShop", "industry": "ecommerce", "company_size": 12, "days_since_last_contact": 70, "notes_text": "Filled contact form, silence since.", "converted": false}
+]
