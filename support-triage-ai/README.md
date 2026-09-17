@@ -13,7 +13,7 @@ Raw Ticket (text)
     -> [Monitoring]      log every stage to logs/pipeline_log.jsonl
 ```
 
-## Design decisions (for your portfolio writeup)
+## Design decisions
 
 - **Single LLM call with forced JSON output**, not a fine-tuned classifier.
   Faster to iterate and label-cheap, at the cost of per-ticket API spend.
