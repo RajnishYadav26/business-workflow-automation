@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Scoring — Monitoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --paper: #F7F6F2;
+    --paper-raised: #FFFFFF;
+    --ink: #14181F;
+    --ink-soft: #5B6472;
+    --ink-faint: #8A93A1;
+    --line: #E3DFD5;
+    --accent: #3454A6;
+    --accent-soft: #E9EDF7;
+    --hot: #B0362A;
+    --hot-soft: #F6E6E3;
+    --warm: #B4740E;
+    --warm-soft: #F7EEDD;
+    --cold: #7C8798;
+    --cold-soft: #EEF0F3;
+    --radius: 6px;
+    --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #10131A;
+      --paper-raised: #171B24;
+      --ink: #EDEEF2;
+      --ink-soft: #9BA3B2;
+      --ink-faint: #6B7383;
+      --line: #262B37;
+      --accent: #7C97D9;
+      --accent-soft: #1D2740;
+      --hot: #E28579;
+      --hot-soft: #35211F;
+      --warm: #E3B15C;
+      --warm-soft: #372C18;
+      --cold: #8B96A8;
+      --cold-soft: #1D2029;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #10131A;
+    --paper-raised: #171B24;
+    --ink: #EDEEF2;
+    --ink-soft: #9BA3B2;
+    --ink-faint: #6B7383;
+    --line: #262B37;
+    --accent: #7C97D9;
+    --accent-soft: #1D2740;
+    --hot: #E28579;
+    --hot-soft: #35211F;
+    --warm: #E3B15C;
+    --warm-soft: #372C18;
+    --cold: #8B96A8;
+    --cold-soft: #1D2029;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  header.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .title-block h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .title-block p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; max-width: 46ch; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .btn:hover { border-color: var(--ink-faint); }
+  .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .btn.primary:hover { opacity: 0.92; }
+  input[type="file"] { display: none; }
+
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 56px 24px;
+    text-align: center;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+  }
+  .empty.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .empty h2 { font-size: 1.05rem; margin: 0 0 6px; color: var(--ink); font-weight: 600; }
+  .empty p { margin: 0 0 18px; font-size: 0.9rem; }
+  .empty code { font-family: var(--font-mono); background: var(--cold-soft); padding: 2px 6px; border-radius: 4px; font-size: 0.85em; }
+
+  #dashboard { display: none; }
+  #dashboard.visible { display: block; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .kpi { background: var(--paper-raised); padding: 18px 20px; }
+  .kpi .label { font-size: 0.72rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .kpi .value { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 600; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 0.78rem; color: var(--ink-soft); margin-top: 4px; }
+
+  .insight {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 24px;
+  }
+  .insight .text { font-size: 0.95rem; }
+  .insight .text b { font-family: var(--font-mono); font-weight: 600; }
+  .insight .names { margin-top: 8px; font-size: 0.82rem; opacity: 0.85; font-family: var(--font-mono); }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .panel { background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 20px; margin-bottom: 20px; }
+  .panel h3 { font-size: 0.85rem; font-weight: 600; margin: 0 0 14px; color: var(--ink-soft); }
+  .chart-box { position: relative; height: 190px; }
+  .chart-box.tall { height: 240px; }
+
+  .feed-panel { max-height: 700px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead th {
+    text-align: left; font-weight: 500; color: var(--ink-faint); font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.03em; padding: 0 8px 8px;
+    position: sticky; top: 0; background: var(--paper-raised);
+  }
+  tbody tr { border-top: 1px solid var(--line); cursor: default; }
+  tbody td { padding: 9px 8px; vertical-align: top; }
+  td.rank { font-family: var(--font-mono); color: var(--ink-faint); width: 30px; }
+  td.company { color: var(--ink); font-weight: 500; }
+  td.industry { color: var(--ink-soft); font-size: 0.78rem; text-transform: capitalize; }
+  td.score { font-family: var(--font-mono); font-weight: 600; }
+  .pill { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; padding: 2px 7px; border-radius: 3px; white-space: nowrap; text-transform: uppercase; }
+  .pill.hot { background: var(--hot-soft); color: var(--hot); }
+  .pill.warm { background: var(--warm-soft); color: var(--warm); }
+  .pill.cold { background: var(--cold-soft); color: var(--cold); }
+
+  footer.note { margin-top: 28px; font-size: 0.78rem; color: var(--ink-faint); text-align: center; }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-block">
+      <h1>Lead Scoring — Monitoring</h1>
+      <p>Live view of the extraction → scoring pipeline. Load a <code>pipeline_log.jsonl</code> file to see real rankings, or try the sample run.</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="sampleBtn">Load sample run</button>
+      <label class="btn primary" for="fileInput">Upload log</label>
+      <input type="file" id="fileInput" accept=".jsonl,.json,.txt">
+    </div>
+  </header>
+
+  <div class="empty" id="emptyState">
+    <h2>No data loaded yet</h2>
+    <p>Drop a <code>pipeline_log.jsonl</code> file here, upload one, or load the sample run to preview the dashboard.</p>
+    <button class="btn primary" id="sampleBtnEmpty">Load sample run</button>
+  </div>
+
+  <div id="dashboard">
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Leads scored</div>
+        <div class="value" id="kpiTotal">—</div>
+        <div class="sub" id="kpiTotalSub"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Hot leads</div>
+        <div class="value" id="kpiHot">—</div>
+        <div class="sub" id="kpiHotSub"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avg score</div>
+        <div class="value" id="kpiAvg">—</div>
+        <div class="sub">across all scored leads</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avg latency</div>
+        <div class="value" id="kpiLatency">—</div>
+        <div class="sub">per lead, extraction + scoring</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <div class="text" id="insightText">—</div>
+      <div class="names" id="insightNames"></div>
+    </div>
+
+    <div class="grid">
+      <div class="col-left">
+        <div class="panel">
+          <h3>Tier distribution</h3>
+          <div class="chart-box"><canvas id="tierChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Average score contribution by factor</h3>
+          <div class="chart-box tall"><canvas id="breakdownChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Score distribution</h3>
+          <div class="chart-box"><canvas id="histogramChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-right">
+        <div class="panel feed-panel">
+          <h3>Ranked leads</h3>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Company</th><th>Industry</th><th>Score</th><th>Tier</th></tr>
+            </thead>
+            <tbody id="feedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="note">Data stays in your browser — nothing is uploaded anywhere. Scores and breakdowns come directly from your pipeline's log entries.</footer>
+
+</div>
+<script>
+const SAMPLE_DATA = [
+{"lead_id": "L001", "input": {"lead_id": "L001", "company_name": "Acme SaaS Co", "industry": "saas", "company_size": 800, "days_since_last_contact": 5, "notes_text": "CEO loved the demo, wants pricing for the enterprise tier, approved budget confirmed."}, "extraction": {"engagement_level": "high", "budget_signal": "confirmed", "decision_maker": true, "urgency_signal": false, "summary": "CEO loved the demo, wants pricing for the enterprise tier.", "confidence": 0.75}, "scoring": {"score": 100, "tier": "hot", "score_breakdown": {"company_size": 25, "industry_fit": 20, "engagement": 25, "budget_signal": 20, "decision_maker_bonus": 10, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=100"}, "latency_ms": 0.092},
+{"lead_id": "L002", "input": {"lead_id": "L002", "company_name": "Small Shop", "industry": "ecommerce", "company_size": 15, "days_since_last_contact": 45, "notes_text": "Filled out the contact form, no further contact since."}, "extraction": {"engagement_level": "low", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "Filled out the contact form, no further contact since.", "confidence": 0.75}, "scoring": {"score": 12, "tier": "cold", "score_breakdown": {"company_size": 5, "industry_fit": 12, "engagement": 5, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=12"}, "latency_ms": 0.113},
+{"lead_id": "L003", "input": {"lead_id": "L003", "company_name": "Finco", "industry": "finance", "company_size": 300, "days_since_last_contact": 10, "notes_text": "VP of Ops very interested, exploring pricing, wants rollout this quarter."}, "extraction": {"engagement_level": "high", "budget_signal": "mentioned", "decision_maker": true, "urgency_signal": true, "summary": "VP of Ops very interested, exploring pricing.", "confidence": 0.75}, "scoring": {"score": 88, "tier": "hot", "score_breakdown": {"company_size": 18, "industry_fit": 20, "engagement": 25, "budget_signal": 10, "decision_maker_bonus": 10, "urgency_bonus": 5, "stale_contact_penalty": 0}, "score_reason": "score=88"}, "latency_ms": 0.0995},
+{"lead_id": "L004", "input": {"lead_id": "L004", "company_name": "EduPlatform", "industry": "education", "company_size": 50, "days_since_last_contact": 20, "notes_text": "Interested, asked a few questions about integrations."}, "extraction": {"engagement_level": "medium", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "Interested, asked a few questions about integrations.", "confidence": 0.75}, "scoring": {"score": 30, "tier": "cold", "score_breakdown": {"company_size": 10, "industry_fit": 5, "engagement": 15, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=30"}, "latency_ms": 0.0897},
+{"lead_id": "L005", "input": {"lead_id": "L005", "company_name": "HealthCare Inc", "industry": "healthcare", "company_size": 600, "days_since_last_contact": 3, "notes_text": "Director of IT wants a demo, budget confirmed, needs it soon."}, "extraction": {"engagement_level": "high", "budget_signal": "confirmed", "decision_maker": true, "urgency_signal": true, "summary": "Director of IT wants a demo, budget confirmed.", "confidence": 0.75}, "scoring": {"score": 97, "tier": "hot", "score_breakdown": {"company_size": 25, "industry_fit": 12, "engagement": 25, "budget_signal": 20, "decision_maker_bonus": 10, "urgency_bonus": 5, "stale_contact_penalty": 0}, "score_reason": "score=97"}, "latency_ms": 0.0834},
+{"lead_id": "L006", "input": {"lead_id": "L006", "company_name": "Tiny Startup", "industry": "saas", "company_size": 8, "days_since_last_contact": 60, "notes_text": "Founder interested but no budget mentioned, hasn't responded in a while."}, "extraction": {"engagement_level": "medium", "budget_signal": "none", "decision_maker": true, "urgency_signal": false, "summary": "Founder interested but no budget mentioned.", "confidence": 0.75}, "scoring": {"score": 40, "tier": "warm", "score_breakdown": {"company_size": 5, "industry_fit": 20, "engagement": 15, "budget_signal": 0, "decision_maker_bonus": 10, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=40"}, "latency_ms": 0.0685},
+{"lead_id": "L007", "input": {"lead_id": "L007", "company_name": "BigBank", "industry": "finance", "company_size": 5000, "days_since_last_contact": 2, "notes_text": "CFO asked for pricing, approved budget allocated, urgent, needs it by next month."}, "extraction": {"engagement_level": "high", "budget_signal": "confirmed", "decision_maker": false, "urgency_signal": true, "summary": "CFO asked for pricing, approved budget allocated.", "confidence": 0.75}, "scoring": {"score": 95, "tier": "hot", "score_breakdown": {"company_size": 25, "industry_fit": 20, "engagement": 25, "budget_signal": 20, "decision_maker_bonus": 0, "urgency_bonus": 5, "stale_contact_penalty": 0}, "score_reason": "score=95"}, "latency_ms": 0.1092},
+{"lead_id": "L008", "input": {"lead_id": "L008", "company_name": "RandomOrg", "industry": "other", "company_size": 30, "days_since_last_contact": 90, "notes_text": "Filled a form, no response since."}, "extraction": {"engagement_level": "low", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "Filled a form, no response since.", "confidence": 0.75}, "scoring": {"score": 10, "tier": "cold", "score_breakdown": {"company_size": 10, "industry_fit": 5, "engagement": 5, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=10"}, "latency_ms": 0.0671},
+{"lead_id": "L009", "input": {"lead_id": "L009", "company_name": "GrowthCo", "industry": "saas", "company_size": 120, "days_since_last_contact": 8, "notes_text": "Head of Sales loved the demo, exploring pricing range."}, "extraction": {"engagement_level": "high", "budget_signal": "mentioned", "decision_maker": true, "urgency_signal": false, "summary": "Head of Sales loved the demo, exploring pricing range.", "confidence": 0.75}, "scoring": {"score": 83, "tier": "hot", "score_breakdown": {"company_size": 18, "industry_fit": 20, "engagement": 25, "budget_signal": 10, "decision_maker_bonus": 10, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=83"}, "latency_ms": 0.0946},
+{"lead_id": "L010", "input": {"lead_id": "L010", "company_name": "LocalShop", "industry": "ecommerce", "company_size": 10, "days_since_last_contact": 15, "notes_text": "Owner asked a few questions, seems open to a follow up."}, "extraction": {"engagement_level": "medium", "budget_signal": "none", "decision_maker": true, "urgency_signal": false, "summary": "Owner asked a few questions, seems open to a follow up.", "confidence": 0.75}, "scoring": {"score": 42, "tier": "warm", "score_breakdown": {"company_size": 5, "industry_fit": 12, "engagement": 15, "budget_signal": 0, "decision_maker_bonus": 10, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=42"}, "latency_ms": 0.0902},
+{"lead_id": "L011", "input": {"lead_id": "L011", "company_name": "MegaCorp", "industry": "saas", "company_size": 2000, "days_since_last_contact": 1, "notes_text": "CEO ready to buy, budget confirmed, urgent, this quarter."}, "extraction": {"engagement_level": "high", "budget_signal": "confirmed", "decision_maker": true, "urgency_signal": true, "summary": "CEO ready to buy, budget confirmed.", "confidence": 0.75}, "scoring": {"score": 100, "tier": "hot", "score_breakdown": {"company_size": 25, "industry_fit": 20, "engagement": 25, "budget_signal": 20, "decision_maker_bonus": 10, "urgency_bonus": 5, "stale_contact_penalty": 0}, "score_reason": "score=100"}, "latency_ms": 0.0149},
+{"lead_id": "L012", "input": {"lead_id": "L012", "company_name": "MegaFinance Partners", "industry": "finance", "company_size": 250, "days_since_last_contact": 35, "notes_text": "The team went quiet during procurement — last we heard they were building an internal business case with their CFO."}, "extraction": {"engagement_level": "low", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "The team went quiet during procurement.", "confidence": 0.75}, "scoring": {"score": 33, "tier": "cold", "score_breakdown": {"company_size": 18, "industry_fit": 20, "engagement": 5, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=33"}, "latency_ms": 0.0363},
+{"lead_id": "L013", "input": {"lead_id": "L013", "company_name": "ColdCorp", "industry": "other", "company_size": 5, "days_since_last_contact": 100, "notes_text": "No response after initial outreach."}, "extraction": {"engagement_level": "low", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "No response after initial outreach.", "confidence": 0.75}, "scoring": {"score": 5, "tier": "cold", "score_breakdown": {"company_size": 5, "industry_fit": 5, "engagement": 5, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=5"}, "latency_ms": 0.0147},
+{"lead_id": "L014", "input": {"lead_id": "L014", "company_name": "EdTechPro", "industry": "education", "company_size": 90, "days_since_last_contact": 12, "notes_text": "Very interested, wants a demo of the premium plan, mentioned budget range for next semester."}, "extraction": {"engagement_level": "high", "budget_signal": "mentioned", "decision_maker": false, "urgency_signal": false, "summary": "Very interested, wants a demo of the premium plan.", "confidence": 0.75}, "scoring": {"score": 50, "tier": "warm", "score_breakdown": {"company_size": 10, "industry_fit": 5, "engagement": 25, "budget_signal": 10, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=50"}, "latency_ms": 0.014},
+{"lead_id": "L015", "input": {"lead_id": "L015", "company_name": "RetailPlus", "industry": "ecommerce", "company_size": 200, "days_since_last_contact": 6, "notes_text": "Director of eCommerce very interested, ready to buy, approved budget allocated."}, "extraction": {"engagement_level": "high", "budget_signal": "confirmed", "decision_maker": true, "urgency_signal": false, "summary": "Director of eCommerce very interested, ready to buy.", "confidence": 0.75}, "scoring": {"score": 85, "tier": "hot", "score_breakdown": {"company_size": 18, "industry_fit": 12, "engagement": 25, "budget_signal": 20, "decision_maker_bonus": 10, "urgency_bonus": 0, "stale_contact_penalty": 0}, "score_reason": "score=85"}, "latency_ms": 0.012},
+{"lead_id": "L016", "input": {"lead_id": "L016", "company_name": "SmallFinance", "industry": "finance", "company_size": 25, "days_since_last_contact": 50, "notes_text": "Interested but budget unclear, no urgency mentioned."}, "extraction": {"engagement_level": "medium", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "Interested but budget unclear, no urgency mentioned.", "confidence": 0.75}, "scoring": {"score": 35, "tier": "cold", "score_breakdown": {"company_size": 10, "industry_fit": 20, "engagement": 15, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=35"}, "latency_ms": 0.014},
+{"lead_id": "L017", "input": {"lead_id": "L017", "company_name": "SaaSGiant", "industry": "saas", "company_size": 1500, "days_since_last_contact": 4, "notes_text": "CTO asked for pricing, loved the demo, needs it soon for the Q3 rollout."}, "extraction": {"engagement_level": "high", "budget_signal": "none", "decision_maker": false, "urgency_signal": true, "summary": "CTO asked for pricing, loved the demo.", "confidence": 0.75}, "scoring": {"score": 75, "tier": "hot", "score_breakdown": {"company_size": 25, "industry_fit": 20, "engagement": 25, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 5, "stale_contact_penalty": 0}, "score_reason": "score=75"}, "latency_ms": 0.013},
+{"lead_id": "L018", "input": {"lead_id": "L018", "company_name": "QuietShop", "industry": "ecommerce", "company_size": 12, "days_since_last_contact": 70, "notes_text": "Filled contact form, silence since."}, "extraction": {"engagement_level": "low", "budget_signal": "none", "decision_maker": false, "urgency_signal": false, "summary": "Filled contact form, silence since.", "confidence": 0.75}, "scoring": {"score": 12, "tier": "cold", "score_breakdown": {"company_size": 5, "industry_fit": 12, "engagement": 5, "budget_signal": 0, "decision_maker_bonus": 0, "urgency_bonus": 0, "stale_contact_penalty": -10}, "score_reason": "score=12"}, "latency_ms": 0.013}
+];
+let charts = {};
+const $ = (id) => document.getElementById(id);
+
+function parseJsonl(text) {
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    try { return JSON.parse(l); } catch (e) { return null; }
+  }).filter(Boolean);
+}
+
+function render(records) {
+  $('emptyState').style.display = 'none';
+  $('dashboard').classList.add('visible');
+
+  const ranked = records.slice().sort((a, b) => b.scoring.score - a.scoring.score);
+  const total = ranked.length;
+  const hotCount = ranked.filter(r => r.scoring.tier === 'hot').length;
+  const warmCount = ranked.filter(r => r.scoring.tier === 'warm').length;
+  const coldCount = ranked.filter(r => r.scoring.tier === 'cold').length;
+  const avgScore = ranked.reduce((s, r) => s + r.scoring.score, 0) / total;
+  const avgLatency = ranked.reduce((s, r) => s + (r.latency_ms || 0), 0) / total;
+
+  $('kpiTotal').textContent = total;
+  $('kpiTotalSub').textContent = `${warmCount} warm, ${coldCount} cold`;
+  $('kpiHot').textContent = hotCount;
+  $('kpiHotSub').textContent = `${((hotCount / total) * 100).toFixed(0)}% of pipeline`;
+  $('kpiAvg').textContent = avgScore.toFixed(0);
+  $('kpiLatency').textContent = avgLatency < 1 ? `${avgLatency.toFixed(2)}ms` : `${avgLatency.toFixed(0)}ms`;
+
+  // insight banner — surface top 3 hot leads to act on today
+  const topHot = ranked.filter(r => r.scoring.tier === 'hot').slice(0, 3);
+  if (topHot.length) {
+    $('insightText').innerHTML = `<b>${hotCount}</b> hot leads ready for immediate outreach out of <b>${total}</b> scored — top priority today:`;
+    $('insightNames').textContent = topHot.map(r => `${r.input.company_name} (${r.scoring.score})`).join('  ·  ');
+  } else {
+    $('insightText').innerHTML = `No hot leads in this run — ${warmCount} warm leads worth a nurture follow-up.`;
+    $('insightNames').textContent = '';
+  }
+
+  // tier distribution
+  drawBar('tierChart', ['hot', 'warm', 'cold'], [hotCount, warmCount, coldCount], ['#B0362A', '#B4740E', '#7C8798']);
+
+  // average breakdown contribution per factor
+  const factors = ['company_size', 'industry_fit', 'engagement', 'budget_signal', 'decision_maker_bonus', 'urgency_bonus', 'stale_contact_penalty'];
+  const factorLabels = ['company size', 'industry fit', 'engagement', 'budget signal', 'decision maker', 'urgency', 'stale contact'];
+  const avgByFactor = factors.map(f => ranked.reduce((s, r) => s + (r.scoring.score_breakdown[f] || 0), 0) / total);
+  drawHorizontalBar('breakdownChart', factorLabels, avgByFactor);
+
+  // score histogram, buckets of 20
+  const buckets = [0, 0, 0, 0, 0];
+  ranked.forEach(r => {
+    const idx = Math.min(4, Math.floor(r.scoring.score / 20));
+    buckets[idx]++;
+  });
+  drawBar('histogramChart', ['0-19', '20-39', '40-59', '60-79', '80-100'], buckets, '#3454A6');
+
+  // feed
+  const feedBody = $('feedBody');
+  feedBody.innerHTML = '';
+  ranked.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="rank">${i + 1}</td>
+      <td class="company">${escapeHtml(r.input.company_name)}</td>
+      <td class="industry">${r.input.industry}</td>
+      <td class="score">${r.scoring.score}</td>
+      <td><span class="pill ${r.scoring.tier}">${r.scoring.tier}</span></td>
+    `;
+    feedBody.appendChild(tr);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function chartTextColor() { return getComputedStyle(document.body).getPropertyValue('--ink-soft').trim() || '#5B6472'; }
+function chartLineColor() { return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#E3DFD5'; }
+
+function drawBar(canvasId, labels, data, color) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = $(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: color, borderRadius: 3, barThickness: 28 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: chartTextColor(), font: { family: "'IBM Plex Mono', monospace", size: 10 } }, grid: { display: false } },
+        y: { ticks: { color: chartTextColor(), font: { size: 10 }, precision: 0 }, grid: { color: chartLineColor() } }
+      }
+    }
+  });
+}
+
+function drawHorizontalBar(canvasId, labels, data) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = $(canvasId).getContext('2d');
+  const colors = data.map(v => v >= 0 ? '#3454A6' : '#B0362A');
+  charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: data.map(v => v.toFixed(1)), backgroundColor: colors, borderRadius: 3, barThickness: 16 }] },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: chartTextColor(), font: { size: 10 } }, grid: { color: chartLineColor() } },
+        y: { ticks: { color: chartTextColor(), font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function loadRecords(records) {
+  try { render(records); } catch (e) { console.error('Render error:', e); }
+}
+
+$('sampleBtn').addEventListener('click', () => loadRecords(SAMPLE_DATA));
+$('sampleBtnEmpty').addEventListener('click', () => loadRecords(SAMPLE_DATA));
+
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const records = parseJsonl(evt.target.result);
+    if (records.length) loadRecords(records);
+  };
+  reader.readAsText(file);
+});
+
+const emptyState = $('emptyState');
+['dragenter', 'dragover'].forEach(evt => emptyState.addEventListener(evt, (e) => { e.preventDefault(); emptyState.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(evt => emptyState.addEventListener(evt, (e) => { e.preventDefault(); emptyState.classList.remove('dragover'); }));
+emptyState.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const records = parseJsonl(evt.target.result);
+    if (records.length) loadRecords(records);
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
