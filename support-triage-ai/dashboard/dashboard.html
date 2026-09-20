@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support Triage — Monitoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --paper: #F7F6F2;
+    --paper-raised: #FFFFFF;
+    --ink: #14181F;
+    --ink-soft: #5B6472;
+    --ink-faint: #8A93A1;
+    --line: #E3DFD5;
+    --accent: #3454A6;
+    --accent-soft: #E9EDF7;
+    --crit: #B0362A;
+    --crit-soft: #F6E6E3;
+    --high: #B4740E;
+    --high-soft: #F7EEDD;
+    --med: #47536B;
+    --med-soft: #EBEDF2;
+    --low: #7C8798;
+    --low-soft: #EEF0F3;
+    --good: #3F7A4F;
+    --good-soft: #E7F1E8;
+    --radius: 6px;
+    --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #10131A;
+      --paper-raised: #171B24;
+      --ink: #EDEEF2;
+      --ink-soft: #9BA3B2;
+      --ink-faint: #6B7383;
+      --line: #262B37;
+      --accent: #7C97D9;
+      --accent-soft: #1D2740;
+      --crit: #E28579;
+      --crit-soft: #35211F;
+      --high: #E3B15C;
+      --high-soft: #372C18;
+      --med: #A8B2C7;
+      --med-soft: #232838;
+      --low: #7C8798;
+      --low-soft: #1D2029;
+      --good: #7FBF8E;
+      --good-soft: #1B2A1F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #10131A;
+    --paper-raised: #171B24;
+    --ink: #EDEEF2;
+    --ink-soft: #9BA3B2;
+    --ink-faint: #6B7383;
+    --line: #262B37;
+    --accent: #7C97D9;
+    --accent-soft: #1D2740;
+    --crit: #E28579;
+    --crit-soft: #35211F;
+    --high: #E3B15C;
+    --high-soft: #372C18;
+    --med: #A8B2C7;
+    --med-soft: #232838;
+    --low: #7C8798;
+    --low-soft: #1D2029;
+    --good: #7FBF8E;
+    --good-soft: #1B2A1F;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* ---- Header ---- */
+  header.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .title-block h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .title-block p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    max-width: 46ch;
+  }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--paper-raised);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .btn:hover { border-color: var(--ink-faint); }
+  .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .btn.primary:hover { opacity: 0.92; }
+  input[type="file"] { display: none; }
+
+  /* ---- Empty state ---- */
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 56px 24px;
+    text-align: center;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+  }
+  .empty.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .empty h2 { font-size: 1.05rem; margin: 0 0 6px; color: var(--ink); font-weight: 600; }
+  .empty p { margin: 0 0 18px; font-size: 0.9rem; }
+  .empty code {
+    font-family: var(--font-mono);
+    background: var(--med-soft);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
+  }
+
+  #dashboard { display: none; }
+  #dashboard.visible { display: block; }
+
+  /* ---- KPI row ---- */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .kpi { background: var(--paper-raised); padding: 18px 20px; }
+  .kpi .label {
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+  .kpi .value {
+    font-family: var(--font-mono);
+    font-size: 1.7rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .kpi .sub { font-size: 0.78rem; color: var(--ink-soft); margin-top: 4px; }
+
+  /* ---- Impact banner ---- */
+  .impact {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  :root[data-theme="dark"] .impact, @media (prefers-color-scheme: dark) { }
+  .impact .text { font-size: 0.95rem; }
+  .impact .text b { font-family: var(--font-mono); font-weight: 600; }
+  .impact .rate-input { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; opacity: 0.85; }
+  .impact input[type="number"] {
+    width: 64px;
+    font-family: var(--font-mono);
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--paper);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.85rem;
+  }
+
+  /* ---- Main grid ---- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .panel {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px 20px;
+    margin-bottom: 20px;
+  }
+  .panel h3 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 0 0 14px;
+    color: var(--ink-soft);
+  }
+  .chart-box { position: relative; height: 190px; }
+
+  /* ---- Feed table ---- */
+  .feed-panel { max-height: 640px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0 8px 8px;
+    position: sticky;
+    top: 0;
+    background: var(--paper-raised);
+  }
+  tbody tr { border-top: 1px solid var(--line); }
+  tbody td { padding: 9px 8px; vertical-align: top; }
+  td.id { font-family: var(--font-mono); color: var(--ink-soft); white-space: nowrap; }
+  td.summary { color: var(--ink); max-width: 240px; }
+  .pill {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .pill.critical { background: var(--crit-soft); color: var(--crit); }
+  .pill.high { background: var(--high-soft); color: var(--high); }
+  .pill.medium { background: var(--med-soft); color: var(--med); }
+  .pill.low { background: var(--low-soft); color: var(--low); }
+  .pill.review { background: var(--high-soft); color: var(--high); }
+  .team-tag { font-size: 0.78rem; color: var(--ink-soft); }
+
+  footer.note {
+    margin-top: 28px;
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-block">
+      <h1>Support Triage — Monitoring</h1>
+      <p>Live view of the extraction → routing → action pipeline. Load a <code>pipeline_log.jsonl</code> file to see real throughput, or try the sample run.</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="sampleBtn">Load sample run</button>
+      <label class="btn primary" for="fileInput">Upload log</label>
+      <input type="file" id="fileInput" accept=".jsonl,.json,.txt">
+    </div>
+  </header>
+
+  <div class="empty" id="emptyState">
+    <h2>No data loaded yet</h2>
+    <p>Drop a <code>pipeline_log.jsonl</code> file here, upload one, or load the sample run to preview the dashboard.</p>
+    <button class="btn primary" id="sampleBtnEmpty">Load sample run</button>
+  </div>
+
+  <div id="dashboard">
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Tickets processed</div>
+        <div class="value" id="kpiTotal">—</div>
+        <div class="sub" id="kpiTotalSub"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Auto-routed</div>
+        <div class="value" id="kpiAuto">—</div>
+        <div class="sub" id="kpiAutoSub"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Sent to human review</div>
+        <div class="value" id="kpiReview">—</div>
+        <div class="sub" id="kpiReviewSub"></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avg. latency</div>
+        <div class="value" id="kpiLatency">—</div>
+        <div class="sub">per ticket, extraction + routing</div>
+      </div>
+    </div>
+
+    <div class="impact">
+      <div class="text" id="impactText">—</div>
+      <div class="rate-input">
+        <span>Assumed cost per agent-hour</span>
+        <span>$</span><input type="number" id="rateInput" value="35" min="1" step="1">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="col-left">
+        <div class="panel">
+          <h3>Tickets by team</h3>
+          <div class="chart-box"><canvas id="teamChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Priority mix</h3>
+          <div class="chart-box"><canvas id="priorityChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>Extraction confidence, in ticket order</h3>
+          <div class="chart-box"><canvas id="confidenceChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-right">
+        <div class="panel feed-panel">
+          <h3>Live ticket feed</h3>
+          <table>
+            <thead>
+              <tr><th>Ticket</th><th>Summary</th><th>Team</th><th>Priority</th></tr>
+            </thead>
+            <tbody id="feedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="note">Data stays in your browser — nothing is uploaded anywhere. Confidence and latency values come directly from your pipeline's log entries.</footer>
+
+</div>
+
+<script>
+const SAMPLE_DATA = [
+{"ticket_id": "T001", "raw_text": "I was charged twice for my subscription this month, please refund the extra charge immediately.", "extraction": {"intent": "billing", "urgency": "critical", "summary": "I was charged twice for my subscription this month, please refund the extra charge immediately.", "confidence": 0.75, "entities": []}, "routing": {"team": "billing_escalation", "priority": "critical", "sla_hours": 1, "route_reason": "critical billing issue — escalation override", "needs_human_review": false}, "latency_ms": 0.1164},
+{"ticket_id": "T002", "raw_text": "The app crashes every time I try to upload a photo. This started after the last update.", "extraction": {"intent": "technical_bug", "urgency": "medium", "summary": "The app crashes every time I try to upload a photo.", "confidence": 0.75, "entities": []}, "routing": {"team": "engineering_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=technical_bug", "needs_human_review": false}, "latency_ms": 0.0924},
+{"ticket_id": "T003", "raw_text": "It would be nice if you added dark mode to the mobile app.", "extraction": {"intent": "feature_request", "urgency": "medium", "summary": "It would be nice if you added dark mode to the mobile app.", "confidence": 0.75, "entities": []}, "routing": {"team": "product_team", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=feature_request", "needs_human_review": false}, "latency_ms": 0.0872},
+{"ticket_id": "T004", "raw_text": "I've been locked out of my account after too many failed login attempts, need urgent access restored.", "extraction": {"intent": "account_access", "urgency": "critical", "summary": "I've been locked out of my account, need urgent access restored.", "confidence": 0.75, "entities": []}, "routing": {"team": "account_security", "priority": "critical", "sla_hours": 1, "route_reason": "standard routing for intent=account_access", "needs_human_review": false}, "latency_ms": 0.059},
+{"ticket_id": "T005", "raw_text": "What are your business hours for customer support?", "extraction": {"intent": "general_inquiry", "urgency": "medium", "summary": "What are your business hours for customer support?", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.084},
+{"ticket_id": "T006", "raw_text": "My invoice for last month shows the wrong amount, can someone look into this?", "extraction": {"intent": "billing", "urgency": "medium", "summary": "My invoice for last month shows the wrong amount.", "confidence": 0.75, "entities": []}, "routing": {"team": "billing_team", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=billing", "needs_human_review": false}, "latency_ms": 0.0809},
+{"ticket_id": "T007", "raw_text": "Getting a 500 error every time I try to export my data. Please help, this is blocking my work.", "extraction": {"intent": "technical_bug", "urgency": "medium", "summary": "Getting a 500 error every time I try to export my data.", "confidence": 0.75, "entities": []}, "routing": {"team": "engineering_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=technical_bug", "needs_human_review": false}, "latency_ms": 0.0792},
+{"ticket_id": "T008", "raw_text": "Would love to see support for exporting to CSV in a future release, no rush on this.", "extraction": {"intent": "general_inquiry", "urgency": "low", "summary": "Would love to see support for exporting to CSV, no rush.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "low", "sla_hours": 72, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.085},
+{"ticket_id": "T009", "raw_text": "I can't reset my password, the reset email never arrives.", "extraction": {"intent": "account_access", "urgency": "medium", "summary": "I can't reset my password, the reset email never arrives.", "confidence": 0.75, "entities": []}, "routing": {"team": "account_security", "priority": "high", "sla_hours": 4, "route_reason": "standard routing for intent=account_access", "needs_human_review": false}, "latency_ms": 0.0863},
+{"ticket_id": "T010", "raw_text": "Just wanted to say I love the new dashboard design, great work team.", "extraction": {"intent": "general_inquiry", "urgency": "medium", "summary": "Positive feedback on the new dashboard design.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.0826},
+{"ticket_id": "T011", "raw_text": "Urgent: our whole team is being double-billed and this needs to be fixed ASAP, it's affecting our budget.", "extraction": {"intent": "billing", "urgency": "critical", "summary": "Whole team is being double-billed, needs urgent fix.", "confidence": 0.75, "entities": []}, "routing": {"team": "billing_escalation", "priority": "critical", "sla_hours": 1, "route_reason": "critical billing issue — escalation override", "needs_human_review": false}, "latency_ms": 0.0785},
+{"ticket_id": "T012", "raw_text": "The dashboard is completely down for our whole team, nothing loads, this is critical.", "extraction": {"intent": "general_inquiry", "urgency": "critical", "summary": "Dashboard completely down for whole team.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "critical", "sla_hours": 1, "route_reason": "standard routing for intent=general_inquiry — misroute, see known issue", "needs_human_review": false}, "latency_ms": 0.0834},
+{"ticket_id": "T013", "raw_text": "Can you add an API endpoint for bulk user creation? Would be very useful for our workflow.", "extraction": {"intent": "general_inquiry", "urgency": "medium", "summary": "Request for a bulk user creation API endpoint.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.0825},
+{"ticket_id": "T014", "raw_text": "2FA is not sending codes to my phone, I'm completely locked out and need this fixed immediately.", "extraction": {"intent": "account_access", "urgency": "critical", "summary": "2FA codes not arriving, completely locked out.", "confidence": 0.75, "entities": []}, "routing": {"team": "account_security", "priority": "critical", "sla_hours": 1, "route_reason": "standard routing for intent=account_access", "needs_human_review": false}, "latency_ms": 0.1074},
+{"ticket_id": "T015", "raw_text": "Do you offer a student discount on the annual plan?", "extraction": {"intent": "general_inquiry", "urgency": "medium", "summary": "Question about student discount availability.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.0833},
+{"ticket_id": "T016", "raw_text": "Refund request — I cancelled my plan last week but was still charged this billing cycle.", "extraction": {"intent": "billing", "urgency": "medium", "summary": "Charged after cancelling plan last week.", "confidence": 0.75, "entities": []}, "routing": {"team": "billing_team", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=billing", "needs_human_review": false}, "latency_ms": 0.1477},
+{"ticket_id": "T017", "raw_text": "Every time I click 'save' the page freezes and I lose my work. Very frustrating bug.", "extraction": {"intent": "technical_bug", "urgency": "medium", "summary": "Page freezes on save, losing work.", "confidence": 0.75, "entities": []}, "routing": {"team": "engineering_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=technical_bug", "needs_human_review": false}, "latency_ms": 0.0849},
+{"ticket_id": "T018", "raw_text": "Feature idea: allow custom notification schedules per project, whenever you get to it.", "extraction": {"intent": "feature_request", "urgency": "low", "summary": "Idea: custom notification schedules per project.", "confidence": 0.75, "entities": []}, "routing": {"team": "product_team", "priority": "low", "sla_hours": 72, "route_reason": "standard routing for intent=feature_request", "needs_human_review": false}, "latency_ms": 0.0836},
+{"ticket_id": "T019", "raw_text": "My account got suspended and I don't know why, need to regain access soon.", "extraction": {"intent": "account_access", "urgency": "high", "summary": "Account suspended without explanation.", "confidence": 0.75, "entities": []}, "routing": {"team": "account_security", "priority": "high", "sla_hours": 4, "route_reason": "standard routing for intent=account_access", "needs_human_review": false}, "latency_ms": 0.0812},
+{"ticket_id": "T020", "raw_text": "Just checking — is there a mobile app available yet, or only the web version?", "extraction": {"intent": "general_inquiry", "urgency": "medium", "summary": "Asking whether a mobile app exists yet.", "confidence": 0.75, "entities": []}, "routing": {"team": "general_support", "priority": "medium", "sla_hours": 24, "route_reason": "standard routing for intent=general_inquiry", "needs_human_review": false}, "latency_ms": 0.0838}
+];
+
+let charts = {};
+const $ = (id) => document.getElementById(id);
+
+function parseJsonl(text) {
+  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    try { return JSON.parse(l); } catch (e) { return null; }
+  }).filter(Boolean);
+}
+
+function fmtTeam(team) {
+  return team.replace(/_/g, ' ');
+}
+
+function render(records) {
+  $('emptyState').style.display = 'none';
+  $('dashboard').classList.add('visible');
+
+  const total = records.length;
+  const reviewCount = records.filter(r => r.routing.needs_human_review).length;
+  const autoCount = total - reviewCount;
+  const avgLatency = records.reduce((s, r) => s + (r.latency_ms || 0), 0) / total;
+  const avgConfidence = records.reduce((s, r) => s + (r.extraction.confidence || 0), 0) / total;
+
+  $('kpiTotal').textContent = total;
+  $('kpiTotalSub').textContent = `avg. confidence ${(avgConfidence * 100).toFixed(0)}%`;
+  $('kpiAuto').textContent = autoCount;
+  $('kpiAutoSub').textContent = `${((autoCount / total) * 100).toFixed(0)}% of volume`;
+  $('kpiReview').textContent = reviewCount;
+  $('kpiReviewSub').textContent = reviewCount === 0 ? 'none this run' : `${((reviewCount / total) * 100).toFixed(0)}% of volume`;
+  $('kpiLatency').textContent = avgLatency < 1 ? `${avgLatency.toFixed(2)}ms` : `${avgLatency.toFixed(0)}ms`;
+
+  updateImpact(total, autoCount);
+  $('rateInput').oninput = () => updateImpact(total, autoCount);
+
+  // team distribution
+  const teamCounts = {};
+  records.forEach(r => { const t = r.routing.team; teamCounts[t] = (teamCounts[t] || 0) + 1; });
+  const teamLabels = Object.keys(teamCounts).sort((a, b) => teamCounts[b] - teamCounts[a]);
+  drawBar('teamChart', teamLabels.map(fmtTeam), teamLabels.map(t => teamCounts[t]), '#3454A6');
+
+  // priority mix
+  const priorityOrder = ['critical', 'high', 'medium', 'low'];
+  const priorityColors = { critical: '#B0362A', high: '#B4740E', medium: '#47536B', low: '#7C8798' };
+  const priorityCounts = {};
+  records.forEach(r => { const p = r.routing.priority; priorityCounts[p] = (priorityCounts[p] || 0) + 1; });
+  const presentPriorities = priorityOrder.filter(p => priorityCounts[p]);
+  drawBar('priorityChart', presentPriorities, presentPriorities.map(p => priorityCounts[p]), presentPriorities.map(p => priorityColors[p]));
+
+  // confidence trend
+  drawLine('confidenceChart', records.map((r, i) => `#${i + 1}`), records.map(r => r.extraction.confidence));
+
+  // feed
+  const feedBody = $('feedBody');
+  feedBody.innerHTML = '';
+  records.slice().reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    const priorityClass = r.routing.needs_human_review ? 'review' : r.routing.priority;
+    const priorityLabel = r.routing.needs_human_review ? 'review' : r.routing.priority;
+    tr.innerHTML = `
+      <td class="id">${r.ticket_id}</td>
+      <td class="summary">${escapeHtml(r.extraction.summary || r.raw_text).slice(0, 90)}</td>
+      <td class="team-tag">${fmtTeam(r.routing.team)}</td>
+      <td><span class="pill ${priorityClass}">${priorityLabel}</span></td>
+    `;
+    feedBody.appendChild(tr);
+  });
+}
+
+function updateImpact(total, autoCount) {
+  const rate = parseFloat($('rateInput').value) || 35;
+  const minutesPerTicket = 3; // assumed manual triage time saved per auto-routed ticket
+  const hoursSaved = (autoCount * minutesPerTicket) / 60;
+  const dollarsSaved = hoursSaved * rate;
+  $('impactText').innerHTML = `Auto-routed <b>${autoCount}</b> of <b>${total}</b> tickets this run — at ~3 min saved per ticket, that's <b>${hoursSaved.toFixed(1)}h</b> of manual triage avoided, roughly <b>$${dollarsSaved.toFixed(0)}</b> at the rate below.`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function chartTextColor() {
+  return getComputedStyle(document.body).getPropertyValue('--ink-soft').trim() || '#5B6472';
+}
+function chartLineColor() {
+  return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#E3DFD5';
+}
+
+function drawBar(canvasId, labels, data, color) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = $(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: color, borderRadius: 3, barThickness: 20 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: chartTextColor(), font: { family: "'IBM Plex Mono', monospace", size: 10 } }, grid: { display: false } },
+        y: { ticks: { color: chartTextColor(), font: { size: 10 }, precision: 0 }, grid: { color: chartLineColor() } }
+      }
+    }
+  });
+}
+
+function drawLine(canvasId, labels, data) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = $(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data, borderColor: '#3454A6', backgroundColor: 'rgba(52,84,166,0.08)',
+        fill: true, tension: 0.25, pointRadius: 2, pointBackgroundColor: '#3454A6'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { display: false }, grid: { display: false } },
+        y: { min: 0, max: 1, ticks: { color: chartTextColor(), font: { size: 10 } }, grid: { color: chartLineColor() } }
+      }
+    }
+  });
+}
+
+function loadRecords(records) {
+  try {
+    render(records);
+  } catch (e) {
+    console.error('Render error:', e);
+  }
+}
+
+$('sampleBtn').addEventListener('click', () => loadRecords(SAMPLE_DATA));
+$('sampleBtnEmpty').addEventListener('click', () => loadRecords(SAMPLE_DATA));
+
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const records = parseJsonl(evt.target.result);
+    if (records.length) loadRecords(records);
+  };
+  reader.readAsText(file);
+});
+
+const emptyState = $('emptyState');
+['dragenter', 'dragover'].forEach(evt =>
+  emptyState.addEventListener(evt, (e) => { e.preventDefault(); emptyState.classList.add('dragover'); })
+);
+['dragleave', 'drop'].forEach(evt =>
+  emptyState.addEventListener(evt, (e) => { e.preventDefault(); emptyState.classList.remove('dragover'); })
+);
+emptyState.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const records = parseJsonl(evt.target.result);
+    if (records.length) loadRecords(records);
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
